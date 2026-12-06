@@ -721,6 +721,7 @@ trail.setAttribute('aria-valuemax',N);
 let W=1,H=1,cur=0,target=0,last=-1,portrait=null,curK=-1;
 const NUMS=$$('.fig1 strong').filter(e=>/^\d[\d.]*(\s\D*)?$/.test(e.textContent.trim()));
 NUMS.forEach(e=>{const t=e.textContent.trim(),m=t.match(/^[\d.]+/)[0];e._n=+m.replace(/\./g,'');e._dot=m.includes('.');e._rest=t.slice(m.length);e._t=t});
+const seen_=new Set(),track_=k=>{if(seen_.has(k))return;seen_.add(k);setTimeout(()=>{try{window.goatcounter&&window.goatcounter.count&&window.goatcounter.count({path:'tavola-'+String(k+1).padStart(2,'0'),title:scenes[k].getAttribute('aria-label'),event:true})}catch(e){}},1200)};
 const countUp=sc=>{if(reduce)return;const list=NUMS.filter(e=>sc.contains(e));if(!list.length)return;const t0=performance.now();const step=now=>{const p=Math.min(1,(now-t0-250)/1100),q=p<0?0:1-(1-p)**3;list.forEach(e=>{const v=Math.round(e._n*q);e.textContent=(e._dot?v.toLocaleString('it-IT'):v)+e._rest});if(p<1)requestAnimationFrame(step);else list.forEach(e=>e.textContent=e._t)};requestAnimationFrame(step)};
 const read=()=>{const max=document.documentElement.scrollHeight-innerHeight;target=max>0?Math.min(1,Math.max(0,scrollY/max))*(N-1):0};
 const size=()=>{W=stage.clientWidth;H=stage.clientHeight;const p=W/stage.clientHeight<1.1;if(p!==portrait){portrait=p;document.body.classList.toggle('tall',p);scenes.forEach(s=>{const fx=+s.dataset.fx,vb=p?`${fx-450} 0 900 900`:'0 0 1600 900';s._bg.setAttribute('viewBox',vb);s._fg.setAttribute('viewBox',vb);s._fx.setAttribute('viewBox',vb)})}read();last=-1};
@@ -730,7 +731,7 @@ const draw=()=>{
   s._bg.style.transform=`translate3d(0,${d*H*.35}px,0)`;if(s._yr)s._yr.style.transform=`translate3d(0,${d*H*.6}px,0)`;
   const o=Math.max(0,1-a*2.2);s._card.style.opacity=o;s._card.style.transform=`translate3d(0,${-d*110}px,0)`});
  const th=trail.clientHeight-32,y=16+cur/(N-1)*th;disc.style.top=y+'px';disc.style.transform=`rotate(${cur*300}deg)`;fill.style.height=(y-16)+'px';
- const k=Math.round(cur);if(k!==curK){curK=k;scenes.forEach((s,i)=>s.classList.toggle('cur',i===k));countUp(scenes[k]);mix(scenes[k])}count.textContent=scenes[k].dataset.y;trail.setAttribute('aria-valuenow',k+1);trail.setAttribute('aria-valuetext',scenes[k].getAttribute('aria-label'));
+ const k=Math.round(cur);if(k!==curK){curK=k;scenes.forEach((s,i)=>s.classList.toggle('cur',i===k));countUp(scenes[k]);mix(scenes[k]);track_(k)}count.textContent=scenes[k].dataset.y;trail.setAttribute('aria-valuenow',k+1);trail.setAttribute('aria-valuetext',scenes[k].getAttribute('aria-label'));
  hint.style.opacity=Math.max(0,1-cur*4);
  prev.disabled=Math.round(target)<=0;next.disabled=Math.round(target)>=N-1;
 };
@@ -791,5 +792,6 @@ if(reduce)intro.remove();else{intro.addEventListener('click',closeIntro);setTime
 size();cur=target;frame();
 }
 </script>
+<script data-goatcounter="https://mmviti.goatcounter.com/count" async src="https://gc.zgo.at/count.js"></script>
 </body>
 </html>
