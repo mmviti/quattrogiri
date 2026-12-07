@@ -1,0 +1,491 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Cappuccetto Rosso</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Caveat+Brush&family=Nunito:wght@400;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: tenera e calda, come una fiaba letta ad alta voce prima di dormire.
+   IDEA: un leporello, il libro a fisarmonica che si apre in orizzontale pagina dopo pagina.
+   PICTURE: dieci tavole ad acquerello dipinte in SVG, bordi irregolari, grana della carta, velature.
+   COLOUR and TYPE: carta avorio, verdi del bosco, il rosso della mantellina come accento; Caveat Brush + Nunito.
+   LAYOUT: tavola a schermo intero, testo su un foglio sul cielo, sentiero di avanzamento in basso. */
+:root{color-scheme:light;--paper:#f8f2e4;--ink:#2b211c;--red:#c93a30;--card:rgba(255,251,242,.96)}
+:root[data-theme=dark]{color-scheme:light}
+*{box-sizing:border-box;min-width:0}
+html{scrollbar-width:none;scroll-snap-type:y proximity}
+html::-webkit-scrollbar{display:none}
+body{margin:0;background:var(--paper);color:var(--ink);font:17px/1.6 Nunito,system-ui,sans-serif;overflow-x:clip}
+.story{position:relative}
+.snaps i{display:block;height:100vh;scroll-snap-align:start}
+.stage{position:fixed;inset:0;overflow:hidden}
+.track{display:flex;height:100%;will-change:transform}
+.scene{position:relative;flex:0 0 100%;height:100%;overflow:hidden;background:linear-gradient(var(--top),var(--bot) 70%)}
+.art{position:absolute;left:0;right:0;top:-60px;bottom:60px}
+.cv{position:absolute;inset:0;width:100%;height:100%;opacity:0;transition:opacity .5s}
+.done .cv{opacity:1}
+.art{pointer-events:none}
+.art svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
+.bg,.fp{will-change:transform}
+.fp{z-index:1}
+.card{position:absolute;z-index:2;top:clamp(16px,5vh,56px);left:clamp(16px,4vw,64px);width:min(540px,42%);padding:26px 32px 16px;font-size:clamp(18px,1.45vw,21px);line-height:1.65;background:var(--card);border-radius:30px 18px 34px 22px/22px 32px 18px 30px;box-shadow:0 14px 34px -16px rgba(90,55,30,.45)}
+.card.r{left:auto;right:clamp(16px,4vw,64px)}
+.card h2{font:400 clamp(36px,3.8vw,54px)/1.05 'Caveat Brush',cursive;color:var(--red);margin:0 0 10px;text-wrap:balance}
+.card p{margin:0 0 .7em}
+.say p{margin:0 0 .45em}
+.say b{color:var(--red)}
+.cover{background:none;box-shadow:none;width:min(640px,52%);padding:0}
+.cover h1{font:400 clamp(60px,9vw,132px)/.95 'Caveat Brush',cursive;color:var(--red);margin:0 0 12px;text-shadow:0 2px 0 rgba(255,255,255,.5)}
+.cover p{font-size:clamp(17px,1.6vw,21px);max-width:26em}
+.hint{position:fixed;z-index:6;left:50%;bottom:92px;transform:translateX(-50%);display:flex;align-items:center;gap:10px;padding:8px 16px;border-radius:999px;background:var(--card);font-weight:700;font-size:15px;white-space:nowrap;pointer-events:none}
+.hint svg{width:18px;height:28px}
+.wheel{animation:wheel 1.6s ease-in-out infinite}
+@keyframes wheel{0%{transform:translateY(0);opacity:1}70%{transform:translateY(7px);opacity:0}100%{opacity:0}}
+.paper{position:fixed;inset:0;z-index:4;pointer-events:none;width:100%;height:100%;mix-blend-mode:multiply}
+.bar{position:fixed;z-index:6;left:50%;bottom:14px;transform:translateX(-50%);display:flex;align-items:center;gap:10px;padding:7px;width:min(580px,calc(100% - 24px));background:var(--card);border-radius:999px;box-shadow:0 10px 30px -14px rgba(90,55,30,.5)}
+.bar button{flex:none;width:44px;height:44px;border:0;border-radius:50%;background:var(--red);color:#fff;font-size:22px;line-height:1;cursor:pointer}
+.bar button:disabled{opacity:.3;cursor:default}
+.bar button:focus-visible,.trail:focus-visible{outline:3px solid #3b6fa8;outline-offset:2px}
+.trail{flex:1;position:relative;height:44px;cursor:pointer;border-radius:22px}
+.trail::before{content:'';position:absolute;left:14px;right:30px;top:50%;border-top:3px dashed #c8ad86}
+.trail .home{position:absolute;right:0;top:9px;width:26px;height:26px}
+.hood{position:absolute;top:50%;left:14px;width:28px;height:28px;margin:-16px 0 0 -14px}
+.count{flex:none;font:400 22px 'Caveat Brush',cursive;min-width:3.2em;text-align:center;color:#7a5a44}
+/* animazioni */
+.bob{animation:bob .7s ease-in-out infinite alternate}
+.gallop{animation:bob .22s ease-in-out infinite alternate}
+@keyframes bob{to{transform:translateY(-6px)}}
+.tail{transform-box:fill-box;transform-origin:100% 60%;animation:wag 1.1s ease-in-out infinite alternate}
+@keyframes wag{from{transform:rotate(-7deg)}to{transform:rotate(9deg)}}
+.smk{transform-box:fill-box;transform-origin:center;animation:smoke 4s ease-out infinite;opacity:0}
+@keyframes smoke{0%{transform:translate(0,0) scale(.5);opacity:0}25%{opacity:.55}100%{transform:translate(40px,-150px) scale(2);opacity:0}}
+.birds{animation:drift 9s ease-in-out infinite alternate}
+@keyframes drift{to{transform:translate(180px,-40px)}}
+.wing{transform-box:fill-box;transform-origin:center;animation:flap .35s ease-in-out infinite alternate}
+@keyframes flap{to{transform:scaleY(.4)}}
+.bfly{transform-box:fill-box;transform-origin:center;animation:flut .25s ease-in-out infinite alternate}
+@keyframes flut{to{transform:scaleX(.25)}}
+.float{animation:float 5s ease-in-out infinite alternate}
+@keyframes float{to{transform:translate(50px,-30px)}}
+.glow{animation:glow 2.4s ease-in-out infinite alternate}
+@keyframes glow{from{opacity:.15}to{opacity:1}}
+.puff{transform-box:fill-box;transform-origin:center;animation:puff 1.2s ease-out infinite}
+@keyframes puff{from{transform:scale(.4);opacity:.8}to{transform:scale(1.6) translate(-20px,-6px);opacity:0}}
+.scene:not(.on) *{animation-play-state:paused}
+/* schermi alti: illustrazione in basso, testo in alto */
+.tall .art{top:auto;bottom:56px;height:60%}
+.tall .card,.tall .card.r{left:12px;right:12px;width:auto;top:12px;padding:16px 18px 8px;font-size:17px;line-height:1.5}
+.tall .card h2{font-size:34px;margin-bottom:6px}
+.tall .cover{padding:6px 6px 0}
+.tall .cover h1{font-size:clamp(56px,16vw,84px)}
+.tall .hint{bottom:auto;top:44%}
+@media (max-width:420px){.count{display:none}}
+@media (prefers-reduced-motion:reduce){*{animation:none!important}}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+ <defs>
+  <filter id="w" x="-15%" y="-15%" width="130%" height="130%">
+   <feTurbulence type="fractalNoise" baseFrequency=".022" numOctaves="3" seed="2" result="n"/>
+   <feDisplacementMap in="SourceGraphic" in2="n" scale="16" xChannelSelector="R" yChannelSelector="G" result="d"/>
+   <feTurbulence type="fractalNoise" baseFrequency=".85" numOctaves="2" seed="5" result="g"/>
+   <feColorMatrix in="g" type="matrix" values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 -1.2 1.38" result="ga"/>
+   <feComposite in="d" in2="ga" operator="in" result="tex"/>
+   <feMorphology in="d" operator="erode" radius="4" result="er"/>
+   <feGaussianBlur in="er" stdDeviation="5" result="soft"/>
+   <feComposite in="d" in2="soft" operator="out" result="rim"/>
+   <feMerge><feMergeNode in="tex"/><feMergeNode in="rim"/></feMerge>
+  </filter>
+  <filter id="c" x="-15%" y="-15%" width="130%" height="130%">
+   <feTurbulence type="fractalNoise" baseFrequency=".05" numOctaves="2" seed="7" result="n"/>
+   <feDisplacementMap in="SourceGraphic" in2="n" scale="5" xChannelSelector="R" yChannelSelector="G" result="d"/>
+   <feTurbulence type="fractalNoise" baseFrequency=".9" numOctaves="2" seed="3" result="g"/>
+   <feColorMatrix in="g" type="matrix" values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 -.8 1.3" result="ga"/>
+   <feComposite in="d" in2="ga" operator="in" result="tex"/>
+   <feMorphology in="d" operator="erode" radius="1.5" result="er"/>
+   <feGaussianBlur in="er" stdDeviation="2" result="soft"/>
+   <feComposite in="d" in2="soft" operator="out" result="rim"/>
+   <feMerge><feMergeNode in="tex"/><feMergeNode in="rim"/></feMerge>
+  </filter>
+  <filter id="p" x="0" y="0" width="100%" height="100%">
+   <feTurbulence type="fractalNoise" baseFrequency=".75" numOctaves="3" seed="9" result="f"/>
+   <feColorMatrix in="f" type="matrix" values="0 0 0 0 .55  0 0 0 0 .45  0 0 0 0 .32  0 0 0 -.9 .6" result="fine"/>
+   <feTurbulence type="fractalNoise" baseFrequency=".004" numOctaves="2" seed="4" result="b"/>
+   <feColorMatrix in="b" type="matrix" values="0 0 0 0 .8  0 0 0 0 .62  0 0 0 0 .42  0 0 0 .5 -.18" result="blot"/>
+   <feMerge><feMergeNode in="blot"/><feMergeNode in="fine"/></feMerge>
+  </filter>
+ </defs>
+</svg>
+
+<div class="story"><div class="snaps"></div></div>
+
+<div class="stage" aria-live="polite">
+ <div class="track">
+  <section class="scene" data-fx="720" style="--top:#bcd9ec;--bot:#f6efdc" aria-label="Copertina">
+   <canvas class="cv bg" aria-hidden="true"></canvas><canvas class="cv mid" aria-hidden="true"></canvas><canvas class="cv fp" aria-hidden="true"></canvas><div class="art"><svg class="fx" preserveAspectRatio="xMidYMax slice" aria-hidden="true"></svg></div>
+   <div class="card cover"><h1>Cappuccetto Rosso</h1><p>Una fiaba da sfogliare con la rotellina del mouse. Ogni giro di rotella è un passo nel bosco.</p></div>
+  </section>
+  <section class="scene" data-fx="900" style="--top:#c2ddee;--bot:#f6efdc" aria-label="Pagina 2">
+   <canvas class="cv bg" aria-hidden="true"></canvas><canvas class="cv mid" aria-hidden="true"></canvas><canvas class="cv fp" aria-hidden="true"></canvas><div class="art"><svg class="fx" preserveAspectRatio="xMidYMax slice" aria-hidden="true"></svg></div>
+   <div class="card"><h2>C'era una volta…</h2><p>…in un piccolo villaggio ai margini del bosco, una bambina allegra e curiosa. Tutti la chiamavano Cappuccetto Rosso, per via della mantellina rossa che la nonna le aveva cucito con tanto amore.</p></div>
+  </section>
+  <section class="scene" data-fx="960" style="--top:#cfe4ec;--bot:#f6efdc" aria-label="Pagina 3">
+   <canvas class="cv bg" aria-hidden="true"></canvas><canvas class="cv mid" aria-hidden="true"></canvas><canvas class="cv fp" aria-hidden="true"></canvas><div class="art"><svg class="fx" preserveAspectRatio="xMidYMax slice" aria-hidden="true"></svg></div>
+   <div class="card"><h2>Il cestino per la nonna</h2><p>Un mattino la mamma le disse: «Porta questo cestino alla nonna, che è a letto con il raffreddore. Dentro ci sono una focaccia e un vasetto di miele.»</p><p>«Mi raccomando: resta sul sentiero e non fermarti a parlare con gli sconosciuti!»</p></div>
+  </section>
+  <section class="scene" data-fx="840" style="--top:#d5e8cb;--bot:#eff0d7" aria-label="Pagina 4">
+   <canvas class="cv bg" aria-hidden="true"></canvas><canvas class="cv mid" aria-hidden="true"></canvas><canvas class="cv fp" aria-hidden="true"></canvas><div class="art"><svg class="fx" preserveAspectRatio="xMidYMax slice" aria-hidden="true"></svg></div>
+   <div class="card"><h2>Nel bosco</h2><p>Cappuccetto Rosso si mise in cammino canticchiando. Il bosco era pieno di luce: gli uccellini cinguettavano, le farfalle danzavano tra i fiori e i funghi spuntavano ai piedi degli alberi.</p></div>
+  </section>
+  <section class="scene" data-fx="900" style="--top:#aecab9;--bot:#eef0d8" aria-label="Pagina 5">
+   <canvas class="cv bg" aria-hidden="true"></canvas><canvas class="cv mid" aria-hidden="true"></canvas><canvas class="cv fp" aria-hidden="true"></canvas><div class="art"><svg class="fx" preserveAspectRatio="xMidYMax slice" aria-hidden="true"></svg></div>
+   <div class="card"><h2>Chi c'è dietro la quercia?</h2><p>Da dietro una grande quercia sbucò il lupo. «Buongiorno, bambina! Dove vai così di fretta?»</p><p>Cappuccetto Rosso, che non sapeva quanto fosse furbo, rispose: «Vado dalla nonna, nella casetta in fondo al bosco.»</p></div>
+  </section>
+  <section class="scene" data-fx="890" style="--top:#c4e0ee;--bot:#f6efd5" aria-label="Pagina 6">
+   <canvas class="cv bg" aria-hidden="true"></canvas><canvas class="cv mid" aria-hidden="true"></canvas><canvas class="cv fp" aria-hidden="true"></canvas><div class="art"><svg class="fx" preserveAspectRatio="xMidYMax slice" aria-hidden="true"></svg></div>
+   <div class="card"><h2>Un mazzo di fiori</h2><p>«Perché non le porti anche dei fiori?» suggerì il lupo con un sorriso. E mentre lei raccoglieva margherite e papaveri, il lupo corse via per la scorciatoia, dritto verso la casa della nonna.</p></div>
+  </section>
+  <section class="scene" data-fx="940" style="--top:#c9dbc4;--bot:#efe8d2" aria-label="Pagina 7">
+   <canvas class="cv bg" aria-hidden="true"></canvas><canvas class="cv mid" aria-hidden="true"></canvas><canvas class="cv fp" aria-hidden="true"></canvas><div class="art"><svg class="fx" preserveAspectRatio="xMidYMax slice" aria-hidden="true"></svg></div>
+   <div class="card"><h2>Toc toc!</h2><p>Il lupo bussò alla porta. Ma la nonna, che era molto furba, lo vide dalla finestra e corse a nascondersi nell'armadio.</p><p>Il lupo entrò, si mise la sua cuffia da notte e si infilò sotto le coperte.</p></div>
+  </section>
+  <section class="scene" data-fx="1060" style="--top:#f2dcc0;--bot:#e9cfae" aria-label="Pagina 8">
+   <canvas class="cv bg" aria-hidden="true"></canvas><canvas class="cv mid" aria-hidden="true"></canvas><canvas class="cv fp" aria-hidden="true"></canvas><div class="art"><svg class="fx" preserveAspectRatio="xMidYMax slice" aria-hidden="true"></svg></div>
+   <div class="card say"><h2>Che orecchie grandi!</h2>
+    <p><b>«Nonna, che orecchie grandi che hai!»</b><br>«Per sentirti meglio, bambina mia.»</p>
+    <p><b>«Nonna, che occhi grandi che hai!»</b><br>«Per vederti meglio, bambina mia.»</p>
+    <p><b>«Nonna, che bocca grande che hai!»</b><br>«Per mangiarti meglio!»</p></div>
+  </section>
+  <section class="scene" data-fx="840" style="--top:#c6dcea;--bot:#f1ead4" aria-label="Pagina 9">
+   <canvas class="cv bg" aria-hidden="true"></canvas><canvas class="cv mid" aria-hidden="true"></canvas><canvas class="cv fp" aria-hidden="true"></canvas><div class="art"><svg class="fx" preserveAspectRatio="xMidYMax slice" aria-hidden="true"></svg></div>
+   <div class="card r"><h2>Arriva il taglialegna</h2><p>Proprio in quel momento passava di lì il taglialegna. Sentì il trambusto e spalancò la porta. Il lupo saltò giù dal letto e scappò così veloce che nessuno lo vide mai più nel bosco.</p></div>
+  </section>
+  <section class="scene" data-fx="860" style="--top:#f0b48c;--bot:#f8e6c4" aria-label="Pagina 10">
+   <canvas class="cv bg" aria-hidden="true"></canvas><canvas class="cv mid" aria-hidden="true"></canvas><canvas class="cv fp" aria-hidden="true"></canvas><div class="art"><svg class="fx" preserveAspectRatio="xMidYMax slice" aria-hidden="true"></svg></div>
+   <div class="card"><h2>…e vissero felici</h2><p>La nonna uscì dall'armadio e tutti insieme fecero merenda con la focaccia e il miele, mentre il sole tramontava sul bosco.</p><p>E Cappuccetto Rosso promise: «D'ora in poi resterò sempre sul sentiero!»</p><p><b>Fine</b></p></div>
+  </section>
+ </div>
+</div>
+
+<svg class="paper" aria-hidden="true"><rect width="100%" height="100%" filter="url(#p)"/></svg>
+
+<div class="hint" id="hint"><svg viewBox="0 0 18 28"><rect x="1" y="1" width="16" height="26" rx="8" fill="none" stroke="#3b2f2a" stroke-width="2"/><rect class="wheel" x="8" y="5" width="2" height="6" rx="1" fill="#c93a30"/></svg>Scorri per iniziare la storia</div>
+
+<nav class="bar" aria-label="Pagine della fiaba">
+ <button id="prev" aria-label="Pagina precedente">‹</button>
+ <div class="trail" id="trail" tabindex="0" role="slider" aria-label="Avanzamento nella storia" aria-valuemin="1" aria-valuemax="10" aria-valuenow="1">
+  <svg class="home" viewBox="0 0 26 26"><path d="M3 12 L13 3 L23 12Z" fill="#6f8fb8"/><rect x="6" y="12" width="14" height="11" fill="#f1d8b0"/><rect x="11" y="16" width="4" height="7" fill="#7a5a8a"/></svg>
+  <svg class="hood" id="hood" viewBox="0 0 28 28"><path d="M14 2 C4 2 2 12 3 26 L25 26 C26 12 24 2 14 2Z" fill="#c93a30"/><circle cx="14" cy="15" r="7" fill="#f6d3b6"/><circle cx="11.5" cy="15" r="1.1" fill="#3b2a22"/><circle cx="16.5" cy="15" r="1.1" fill="#3b2a22"/></svg>
+ </div>
+ <span class="count" id="count">1 / 10</span>
+ <button id="next" aria-label="Pagina successiva">›</button>
+</nav>
+
+<script>
+{
+/* motore ad acquerello su canvas: velature deformate, bordi bagnati, matita, granulazione */
+const WC=(()=>{
+ let sd=1;const r=()=>(sd=sd*16807%2147483647)/2147483647;
+ const g=()=>{let u=0;while(!u)u=r();return Math.sqrt(-2*Math.log(u))*Math.cos(6.2832*r())};
+ const NS='http://www.w3.org/2000/svg',hid=document.createElementNS(NS,'svg'),probe=document.createElementNS(NS,'path');
+ hid.setAttribute('style','position:absolute;width:0;height:0;overflow:hidden');hid.appendChild(probe);document.body.appendChild(hid);
+ const ell=(cx,cy,rx,ry)=>`M${cx-rx} ${cy}a${rx} ${ry} 0 1 0 ${2*rx} 0a${rx} ${ry} 0 1 0 ${-2*rx} 0Z`;
+ const pts=(d,n,closed=true)=>{probe.setAttribute('d',d);const L=probe.getTotalLength();n=n||Math.max(10,Math.min(64,Math.round(L/30)));const o=[],m=closed?n:n-1;for(let i=0;i<n;i++){const p=probe.getPointAtLength(L*i/m);o.push({x:p.x,y:p.y,v:.5+r()})}return o};
+ const deform=(P,depth,amt)=>{for(let k=0;k<depth;k++){const Q=[];for(let i=0;i<P.length;i++){const a=P[i],b=P[(i+1)%P.length],len=Math.hypot(b.x-a.x,b.y-a.y),v=(a.v+b.v)/2;Q.push(a,{x:(a.x+b.x)/2+g()*len*amt*v,y:(a.y+b.y)/2+g()*len*amt*v,v:v*(.75+r()*.5)})}P=Q}return P};
+ const poly=(c,P)=>{c.beginPath();c.moveTo(P[0].x,P[0].y);for(let i=1;i<P.length;i++)c.lineTo(P[i].x,P[i].y);c.closePath()};
+ let PAPER='#f6f0e1';
+ /* una forma dipinta: tante velature trasparenti, ognuna deformata in modo diverso */
+ const paint=(c,d,col,o={})=>{const L=o.layers||16,A=o.alpha||.06,amt=o.amt??.3;
+  let B=deform(pts(d,o.n),o.base??2,amt*.5);
+  c.save();
+  if(o.knock){c.globalCompositeOperation='source-over';c.globalAlpha=o.knock;c.fillStyle=PAPER;poly(c,B);c.fill()}
+  c.globalCompositeOperation=o.mode||'source-over';c.fillStyle=col;
+  for(let i=0;i<L;i++){c.globalAlpha=A;poly(c,deform(B,o.depth??3,amt));c.fill()}
+  if(o.edge!==0){c.strokeStyle=col;c.lineWidth=o.edgeW||1.4;for(let i=0;i<3;i++){c.globalAlpha=(o.edge||.12);poly(c,deform(B,2,amt*.6));c.stroke()}}
+  c.restore();if(o.pencil)pencil(c,d,o.pencil===true?{}:o.pencil);return B};
+ /* contorno a matita, leggermente fuori registro e con piccole interruzioni */
+ const pencil=(c,d,o={})=>{const P=deform(pts(d,o.n,o.closed!==false),1,.04),cl=o.closed!==false;c.save();c.strokeStyle=o.col||'#3b2d26';c.lineCap='round';c.lineJoin='round';
+  for(let pass=0;pass<2;pass++){c.globalAlpha=(o.a||.6)*(pass?.45:1);c.lineWidth=(o.w||1.5)*(pass?.7:1);c.beginPath();const ox=1.2+g()*.6,oy=-.8+g()*.5;let pen=false;
+   const N=P.length+(cl?1:0);for(let i=0;i<N;i++){const p=P[i%P.length],x=p.x+ox+g()*.5,y=p.y+oy+g()*.5;if(!pen||r()<.025){c.moveTo(x,y);pen=true}else c.lineTo(x,y)}c.stroke()}c.restore()};
+ /* pennellata aperta (gambe, rami, steli) */
+ const stroke=(c,d,col,w,a=.75)=>{const P=pts(d,0,false);c.save();c.strokeStyle=col;c.lineCap='round';c.lineJoin='round';
+  for(let k=0;k<4;k++){c.globalAlpha=a*.35;c.lineWidth=w*(.85+r()*.3);c.beginPath();P.forEach((p,i)=>{const x=p.x+g()*w*.08,y=p.y+g()*w*.08;i?c.lineTo(x,y):c.moveTo(x,y)});c.stroke()}c.restore()};
+ const dot=(c,x,y,rr,col,a=1)=>{c.save();c.globalAlpha=a;c.fillStyle=col;c.beginPath();c.arc(x,y,rr,0,6.2832);c.fill();c.restore()};
+ const splat=(c,x,y,spread,col,n=14)=>{for(let i=0;i<n;i++){const rr=r()<.15?2+r()*4:.6+r()*1.6;dot(c,x+g()*spread,y+g()*spread*.6,rr,col,.18+r()*.35)}};
+ let tile=null;const grain=(c,w,h,a=.5)=>{if(!tile){tile=document.createElement('canvas');tile.width=tile.height=160;const t=tile.getContext('2d'),im=t.createImageData(160,160);for(let i=0;i<im.data.length;i+=4){const v=Math.random();im.data[i]=70;im.data[i+1]=55;im.data[i+2]=40;im.data[i+3]=v>.82?(v-.82)*420:0}t.putImageData(im,0,0)}
+  c.save();c.setTransform(1,0,0,1,0,0);c.globalCompositeOperation='source-atop';c.globalAlpha=a;c.fillStyle=c.createPattern(tile,'repeat');c.fillRect(0,0,w,h);c.restore()};
+ return {seed:s=>{sd=s},r,g,ell,paint,pencil,stroke,dot,splat,grain,paper:p=>{PAPER=p}};
+})();
+
+const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
+const rep=(n,f)=>Array.from({length:n},(_,i)=>f(i)).join('');
+const {r,g,ell,paint,pencil,stroke,dot,splat}=WC;
+
+/* ---------- pezzi dipinti riutilizzabili ---------- */
+const at=(c,x,y,s,f,fn)=>{c.save();c.translate(x,y);c.scale(s*f,s);fn();c.restore()};
+const K=(o={})=>({knock:1,layers:12,alpha:.1,amt:.1,...o});
+const SH=(o={})=>({layers:8,alpha:.07,amt:.14,mode:'multiply',edge:0,...o});
+const P={};
+P.sky=(c,o,top,bot,blots)=>{o.screen(c);c.fillStyle='#f6f0e1';c.fillRect(0,0,o.w,o.h);const gr=c.createLinearGradient(0,0,0,o.h);gr.addColorStop(0,top);gr.addColorStop(.6,bot);gr.addColorStop(1,bot);c.globalAlpha=.85;c.fillStyle=gr;c.fillRect(0,0,o.w,o.h);c.globalAlpha=1;o.vb(c);
+ (blots||[]).forEach(([x,y,rx,ry,col])=>paint(c,ell(x,y,rx,ry),col,{layers:10,alpha:.028,amt:.5,mode:'multiply',edge:0}))};
+P.sun=(c,x,y,rr,col)=>{paint(c,ell(x,y,rr*1.8,rr*1.8),col,{layers:10,alpha:.03,amt:.4,edge:0});paint(c,ell(x,y,rr,rr),col,{layers:14,alpha:.09,amt:.12})};
+P.cloud=(c,x,y,s,col='#ffffff')=>at(c,x,y,s,1,()=>{paint(c,ell(0,16,105,14),'#b9c7d3',SH({alpha:.05}));[[0,0,80,32],[-55,10,55,24],[58,8,58,26],[8,-20,48,30]].forEach(([a,b,rx,ry])=>paint(c,ell(a,b,rx,ry),col,{layers:8,alpha:.13,amt:.3,edge:0}))});
+P.hill=(c,y,a,col,p=0,o={})=>paint(c,`M-200 1250 L-200 ${y} C ${150+p} ${y-a} ${520+p} ${y+a*.5} ${880+p} ${y-a*.35} S ${1450+p} ${y-a*1.1} 1800 ${y+20} L1800 1250Z`,col,{layers:14,alpha:.07,amt:.2,mode:'multiply',...o});
+P.ground=(c,y,c1,c2)=>{P.hill(c,y,24,c1,80,{layers:16});paint(c,`M-200 ${y+80} C 400 ${y+50} 1000 ${y+100} 1800 ${y+60} L1800 1250 L-200 1250Z`,c2,{layers:10,alpha:.06,amt:.3,mode:'multiply'})};
+P.path=(c,d,col='#e4cf9e')=>paint(c,d,col,{layers:14,alpha:.08,amt:.22});
+const PINE='M0 -240 L55 -150 L32 -150 L80 -70 L50 -70 L95 0 L-95 0 L-50 -70 L-80 -70 L-32 -150 L-55 -150Z';
+P.pine=(c,x,y,s,col,L=8)=>at(c,x,y,s,1,()=>{stroke(c,'M0 0 L0 24','#6f4a31',14,.6);paint(c,PINE,col,{layers:L,alpha:.085,amt:.2,mode:'multiply',n:22,edge:.08})});
+P.pines=(c,x0,x1,y,s,col,step,L)=>{for(let x=x0;x<=x1;x+=step*(.7+r()*.6))P.pine(c,x,y+r()*16,s*(.8+r()*.4),col,L)};
+P.tree=(c,x,y,s,pal=['#4c7d45','#6aa35f','#9cc879'])=>at(c,x,y,s,1,()=>{
+ paint(c,'M-12 0 Q-6 -60 -12 -115 L12 -115 Q6 -60 12 0Z','#86593b',K({pencil:{a:.45}}));paint(c,'M2 0 Q6 -60 4 -112 L12 -115 Q6 -60 12 0Z','#553722',SH());
+ stroke(c,'M0 -112 L-34 -150','#86593b',8);stroke(c,'M2 -100 L36 -142','#86593b',8);
+ [[0,-172,92,78,0],[-58,-130,58,44,0],[60,-140,56,48,0],[-10,-196,70,50,1],[40,-170,50,40,1],[-28,-218,44,30,2]].forEach(([a,b,rx,ry,k])=>paint(c,ell(a,b,rx,ry),pal[k],{layers:11,alpha:.08,amt:.32}));
+ for(let i=0;i<34;i++){const t=r()*6.28;c.save();c.translate(Math.cos(t)*(95+g()*10),-168+Math.sin(t)*(82+g()*10));c.rotate(t);c.globalAlpha=.25+r()*.3;c.fillStyle=pal[i%3];c.beginPath();c.ellipse(0,0,8,4,0,0,6.28);c.fill();c.restore()}});
+P.flowers=(c,n,x0,x1,y0,y1,cols=['#e4685c','#f6f1e6','#f2c84b','#b48ad1','#e88fb0'])=>{for(let i=0;i<n;i++){const y=y0+r()*(y1-y0),x=x0+r()*(x1-x0),s=.6+(y-y0)/(y1-y0+1)*.8,col=cols[Math.floor(r()*cols.length)];stroke(c,`M${x} ${y} q${2*s} ${-12*s} 0 ${-24*s}`,'#5f8f4e',2.2*s,.55);for(let k=0;k<5;k++)dot(c,x+Math.cos(k*1.26)*5*s,y-26*s+Math.sin(k*1.26)*5*s,4.4*s,col,.6);dot(c,x,y-26*s,2.6*s,'#f2b83b',.95)}};
+P.tufts=(c,n,x0,x1,y0,y1,col='#4f8a48')=>{for(let i=0;i<n;i++){const x=x0+r()*(x1-x0),y=y0+r()*(y1-y0);stroke(c,`M${x} ${y} q${-3-r()*4} -12 ${-9-r()*6} -18`,col,2,.5);stroke(c,`M${x} ${y} q1 -14 ${2+r()*3} -24`,col,2,.5)}};
+P.fern=(c,x,y,s,ang,col='#4f8a48',a=.4)=>{c.save();c.translate(x,y);c.rotate(ang);c.scale(s,s);stroke(c,'M0 0 Q20 -60 70 -110',col,3,.7);for(let t=.1;t<.95;t+=.07){const px=70*t*t+40*t*(1-t),py=-110*t*t-120*t*(1-t),L=(1-t)*26+6;for(const sg of [-1,1]){c.save();c.translate(px,py);c.rotate(-.9+sg*1.1);c.globalAlpha=a;c.fillStyle=col;c.beginPath();c.ellipse(L/2,0,L/2,3.5,0,0,6.28);c.fill();c.restore()}}c.restore()};
+P.bigFern=(c,x,y,s,ang)=>{c.save();c.translate(x,y);c.rotate(ang);c.scale(s,s);stroke(c,'M0 0 Q30 -90 110 -160','#2f5a2d',5,.8);for(let t=.08;t<.95;t+=.06){const px=110*t*t+60*t*(1-t),py=-160*t*t-180*t*(1-t),L=(1-t)*44+8;for(const sg of [-1,1]){c.save();c.translate(px,py);c.rotate(-1+sg*1.15);c.globalAlpha=.55;c.fillStyle='#386a35';c.beginPath();c.ellipse(L/2,0,L/2,5,0,0,6.28);c.fill();c.restore()}}c.restore()};
+P.branch=(c,cols=['#3d6b39','#4f8245','#2f5a2d'])=>{stroke(c,'M1720 -30 Q1560 40 1420 70 Q1340 84 1290 120','#5a3b26',12,.8);for(let i=0;i<46;i++){const t=r(),x=1720-430*t+g()*30,y=-20+140*t+g()*26;c.save();c.translate(x,y);c.rotate(1.2+g()*.6);c.globalAlpha=.55;c.fillStyle=cols[i%3];c.beginPath();c.ellipse(0,14,8,18,0,0,6.28);c.fill();c.globalAlpha=.3;c.fillStyle='#9cc47f';c.beginPath();c.ellipse(-2,10,3,9,0,0,6.28);c.fill();c.restore()}};
+P.grass=(c,x0,x1,y)=>{for(let i=0;i<70;i++){const x=x0+r()*(x1-x0),h=30+r()*50;stroke(c,`M${x} ${y+40} q${g()*10} ${-h/2} ${g()*20} ${-h}`,['#3d6b39','#5b8f4c','#4f8245'][i%3],4,.6)}};
+P.mush=(c,x,y,s)=>at(c,x,y,s,1,()=>{paint(c,'M-7 -24 L7 -24 L8 0 L-8 0Z','#f2e8d2',K({layers:6,alpha:.12,amt:.08,pencil:{a:.4}}));paint(c,'M-26 -20 Q0 -58 26 -20Z','#cf4237',K({layers:8,alpha:.12,amt:.08,pencil:{a:.5}}));[[-9,-31,3.5],[7,-35,3],[14,-25,2.5]].forEach(([a,b,rr])=>dot(c,a,b,rr,'#fff',.9))});
+P.fence=(c,x0,n,y,step=36)=>{for(let i=0;i<n;i++){const x=x0+i*step;stroke(c,`M${x} ${y} v-70`,'#a07a55',7,.85);pencil(c,`M${x-3} ${y} v-70`,{closed:false,w:1,a:.3})}stroke(c,`M${x0-6} ${y-50} H${x0+(n-1)*step+6}`,'#a07a55',6,.8);stroke(c,`M${x0-6} ${y-22} H${x0+(n-1)*step+6}`,'#a07a55',6,.8)};
+P.shadow=(c,x,y,rx,ry,col='#3f5e3a')=>paint(c,ell(x,y,rx,ry),col,{layers:9,alpha:.045,amt:.4,mode:'multiply',edge:0});
+P.text=(c,t,x,y,size,col,rot=0)=>{c.save();c.translate(x,y);c.rotate(rot);c.font=`${size}px "Caveat Brush", cursive`;c.textAlign='center';c.fillStyle=col;c.globalAlpha=.85;c.fillText(t,0,0);c.globalAlpha=.25;c.fillText(t,1.5,1);c.restore()};
+P.house=(c,x,y,s,o)=>at(c,x,y,s,1,()=>{const wall=o.wall||'#f4e2bd',roof=o.roof||'#c94f43',door=o.door||'#8a5a3b';
+ paint(c,'M52 -262 h34 v95 h-34Z','#a2705a',K({pencil:{a:.45}}));
+ paint(c,'M-115 -155 h230 v155 h-230Z',wall,K({pencil:{a:.45}}));
+ paint(c,'M58 -150 h57 v150 h-57Z','#a8794f',SH({alpha:.05}));
+ for(let i=0;i<7;i++)paint(c,ell(-100+i*33,-4,15,7),'#b8aa98',{layers:4,alpha:.12,amt:.2,edge:0});
+ paint(c,'M-148 -145 L0 -278 L148 -145Z',roof,K({pencil:{a:.5}}));
+ paint(c,'M0 -278 L148 -145 L52 -145Z','#000',SH({alpha:.035}));
+ [[-170,60],[-200,38],[-232,18]].forEach(([yy,hw])=>pencil(c,`M${-hw*2.2} ${yy+8} Q0 ${yy-4} ${hw*2.2} ${yy+8}`,{closed:false,w:1.2,a:.3}));
+ stroke(c,'M-115 -149 H115','#5a3a2a',5,.35);
+ if(o.open){paint(c,'M-26 0 V-70 Q0 -98 26 -70 V0Z','#4a3024',K());paint(c,'M26 0 V-70 L54 -78 V6Z',door,K({pencil:{a:.5}}))}
+ else{paint(c,'M-26 0 V-70 Q0 -98 26 -70 V0Z',door,K({pencil:{a:.5}}));dot(c,15,-38,3.5,'#f2c84b')}
+ [[-86,-122],[44,-122]].forEach(([wx,wy],i)=>{paint(c,`M${wx} ${wy} h42 v42 h-${42}Z`,o.lit?'#f7d77a':'#bcd9ea',K({layers:8}));if(!o.lit)paint(c,`M${wx+6} ${wy+30} L${wx+30} ${wy+6} L${wx+38} ${wy+6} L${wx+12} ${wy+36}Z`,'#ffffff',{layers:4,alpha:.15,amt:.1,edge:0});
+  if(o.peek&&i)at(c,wx+21,wy+28,.62,1,()=>P.gHead(c,'o'));
+  stroke(c,`M${wx+21} ${wy} v42`,'#8a5a3b',3.5,.9);stroke(c,`M${wx} ${wy+21} h42`,'#8a5a3b',3.5,.9);pencil(c,`M${wx} ${wy} h42 v42 h-42Z`,{w:3,a:.75,col:'#7a4b2b'})});
+ paint(c,'M-92 -78 h54 v12 h-54Z','#8a5a3b',K({layers:6}));[-84,-66,-48].forEach(fx=>dot(c,fx,-85,7,'#e4685c',.85))});
+/* personaggi */
+P.girl=(c,x,y,s,f=1,o={})=>at(c,x,y,s,f,()=>{
+ stroke(c,'M-9 -42 L-11 -4','#6b4a3a',8);stroke(c,'M9 -42 L11 -4','#6b4a3a',8);stroke(c,'M-12 -2 h-9','#3e2b22',7,.9);stroke(c,'M12 -2 h9','#3e2b22',7,.9);
+ paint(c,'M0 -150 C-34 -150 -44 -112 -44 -92 L-52 -40 Q0 -28 52 -40 L44 -92 C44 -112 34 -150 0 -150Z','#cc3a30',K({layers:14,pencil:{a:.6}}));
+ paint(c,'M-30 -120 C-40 -100 -44 -80 -50 -42 Q-36 -36 -26 -36 Q-34 -80 -30 -120Z','#8f2019',SH());
+ paint(c,'M34 -112 Q44 -80 48 -42 Q42 -38 34 -38 Q38 -80 34 -112Z','#8f2019',SH());
+ paint(c,'M-20 -140 Q-34 -110 -36 -70 Q-30 -70 -26 -72 Q-26 -110 -14 -140Z','#ef7a68',{layers:6,alpha:.08,amt:.12,edge:0});
+ paint(c,'M-18 -100 L-28 -40 Q0 -34 28 -40 L18 -100Z','#7ea6c8',K({pencil:{a:.45}}));
+ paint(c,'M-12 -86 L-17 -48 Q0 -45 17 -48 L12 -86Z','#fbf5ea',K({knock:.9,pencil:{a:.35}}));
+ stroke(c,'M-6 -80 Q0 -76 6 -80','#cc3a30',2,.6);
+ paint(c,ell(-23,-102,5,10),'#8a5233',{layers:8,alpha:.12,amt:.1,edge:0});paint(c,ell(23,-102,5,10),'#8a5233',{layers:8,alpha:.12,amt:.1,edge:0});
+ dot(c,-23,-92,3.2,'#cc3a30',.9);dot(c,23,-92,3.2,'#cc3a30',.9);
+ paint(c,ell(0,-122,21,21),'#f5cfb0',K({pencil:{a:.28,w:1.1}}));
+ paint(c,ell(4,-128,12,9),'#fde6d2',{layers:5,alpha:.1,amt:.2,edge:0});
+ paint(c,'M-18 -130 Q0 -146 18 -130 Q10 -124 0 -127 Q-10 -124 -18 -130Z','#8a5233',{layers:8,alpha:.12,amt:.1,edge:0});
+ paint(c,'M-28 -108 C-36 -162 36 -162 28 -108 C24 -142 -24 -142 -28 -108Z','#b02e26',K({layers:12,alpha:.11,amt:.08,pencil:{a:.3}}));
+ dot(c,-7,-120,2.5,'#3b2a22');dot(c,7,-120,2.5,'#3b2a22');dot(c,-6.2,-121,.8,'#fff');dot(c,7.8,-121,.8,'#fff');
+ dot(c,-12,-112,5,'#ef8f86',.35);dot(c,12,-112,5,'#ef8f86',.35);
+ pencil(c,'M-4 -110 Q0 -106 4 -110',{closed:false,w:1.6,a:.8});
+ if(o.basket!==false){stroke(c,'M22 -96 Q34 -82 34 -68','#f5cfb0',7,.95);pencil(c,'M22 -64 Q40 -100 58 -64',{closed:false,w:3,a:.6,col:'#7a5230'});
+  paint(c,'M18 -66 h44 l-7 32 h-30Z','#c28a50',K({pencil:{a:.55}}));for(let i=0;i<4;i++)pencil(c,`M22 ${-58+i*7} h${38-i*3}`,{closed:false,w:1,a:.35,col:'#6b4422'});
+  paint(c,'M20 -68 q11 -9 21 -1 q10 -9 20 1 Z','#fbf6ee',{layers:8,alpha:.14,amt:.1,edge:0});[[28,-70],[38,-73],[48,-70],[56,-69]].forEach(([a,b])=>dot(c,a,b,1.8,'#cc3a30',.85))}
+ if(o.flowers){stroke(c,'M-22 -96 Q-38 -86 -40 -74','#f5cfb0',7,.95);[[-48,-108],[-34,-112],[-58,-100]].forEach(([a,b],i)=>{stroke(c,`M-40 -74 L${a} ${b}`,'#5f8f4e',2.5,.8);for(let k=0;k<5;k++)dot(c,a+Math.cos(k*1.26)*5,b+Math.sin(k*1.26)*5,4.2,['#e4685c','#f6f1e6','#f2c84b'][i],.7);dot(c,a,b,2.4,'#f2b83b')})}});
+P.wHead=(c,o={})=>{
+ paint(c,'M-26 -18 L-22 -70 L2 -28Z','#6e7b8a',K({layers:10,alpha:.09,amt:.12,pencil:{a:.5}}));paint(c,'M-3 -26 L12 -72 L28 -22Z','#6e7b8a',K({layers:10,alpha:.09,amt:.12,pencil:{a:.5}}));
+ paint(c,'M-18 -28 L-18 -54 L-6 -32Z','#d9a7a0',{layers:6,alpha:.12,amt:.1,edge:0});paint(c,'M5 -28 L12 -58 L20 -26Z','#d9a7a0',{layers:6,alpha:.12,amt:.1,edge:0});
+ if(o.cap)paint(c,'M-50 -6 Q-56 -66 2 -60 Q46 -56 46 -16 Q24 -38 -2 -36 Q-30 -34 -50 -6Z','#f7f2e8',K({pencil:{a:.45}}));
+ paint(c,ell(0,0,42,36),'#8593a3',K({layers:12,alpha:.09,amt:.12,pencil:{a:.5}}));
+ if(o.cap){paint(c,'M-46 -4 Q-46 -40 -4 -40 Q40 -40 44 -12 Q16 -26 -6 -24 Q-32 -22 -46 -4Z','#f7f2e8',K({pencil:{a:.5}}));[[-34,-20],[-16,-34],[6,-36],[28,-24]].forEach(([a,b])=>dot(c,a,b,3,'#e88fb0',.8));stroke(c,'M-30 22 Q-10 40 6 30','#e88fb0',5,.85)}
+ paint(c,'M18 -12 Q60 -6 90 10 Q92 22 78 27 Q40 32 16 20Z','#98a5b3',K({layers:12,alpha:.09,amt:.1,pencil:{a:.5}}));
+ paint(c,'M-30 20 L-20 42 L-8 26 L4 44 L12 24Z','#d3d8dd',{layers:8,alpha:.12,amt:.1,edge:0});
+ if(!o.cap)paint(c,ell(-12,-14,22,10),'#b2bcc6',{layers:6,alpha:.08,amt:.25,edge:0});
+ for(let i=0;i<20;i++){const x=-30+r()*50,y=-10+r()*36;stroke(c,`M${x} ${y} q-5 -3 -10 -2`,'#4c5764',1.3,.45)}
+ dot(c,88,12,7.5,'#2b2f35');dot(c,86,9,2,'#fff',.7);
+ const e=o.big?1.5:1;dot(c,18,-8,8.5*e,'#f0cf4f');dot(c,20,-8,4*e,'#26272a');dot(c,22,-10,1.4*e,'#fff');
+ pencil(c,'M4 -24 L34 -16',{closed:false,w:3.2,a:.8});
+ if(o.teeth){paint(c,'M30 20 Q58 34 84 24 L80 30 Q56 42 32 28Z','#8c3a3a',K({layers:6}));pencil(c,'M38 23 l4 8 l4 -7 l4 8 l4 -7 l4 8 l4 -7 l4 7 l4 -8',{closed:false,w:2.6,a:.95,col:'#ffffff'})}
+ else pencil(c,'M40 22 Q58 27 74 22',{closed:false,w:2,a:.7})};
+P.wolf=(c,x,y,s,f=1,o={})=>at(c,x,y,s,f,()=>{const k=K({knock:.95,layers:13,alpha:.09,amt:.12,pencil:{a:.5}});
+ (o.run?['M-100 -70 L-165 -36','M-78 -64 L-128 -14','M18 -70 L80 -34','M40 -72 L104 -58']:['M-100 -64 L-104 0','M-70 -58 L-66 0','M10 -62 L14 0','M40 -62 L44 0']).forEach(d=>stroke(c,d,'#66727f',16));
+ paint(c,'M-118 -96 Q-205 -132 -192 -58 Q-160 -84 -116 -72Z','#6e7b8a',k);
+ paint(c,ell(-30,-92,100,48),'#7f8c9b',k);
+ paint(c,ell(-30,-62,88,15),'#5b6776',SH());paint(c,ell(-40,-124,70,13),'#b2bcc6',{layers:8,alpha:.08,amt:.2,edge:0});
+ paint(c,'M30 -128 Q72 -116 74 -82 L36 -66Z','#7f8c9b',K({knock:.95,layers:10,alpha:.09,amt:.12}));
+ for(let i=0;i<60;i++){const t=r()*6.28,xx=-30+Math.cos(t)*90*r(),yy=-92+Math.sin(t)*40*(.4+r()*.6);stroke(c,`M${xx} ${yy} q${-6-r()*6} ${-4-r()*5} ${-12-r()*8} ${-3-r()*6}`,'#4c5764',1.6,.5)}
+ at(c,80,-132,1,1,()=>P.wHead(c,o))});
+P.gHead=(c,mouth)=>{paint(c,ell(0,-28,10,10),'#eeeae2',K({layers:8,pencil:{a:.3}}));paint(c,ell(0,0,21,21),'#f3d4bb',K({pencil:{a:.28,w:1.1}}));
+ paint(c,'M-22 0 Q-23 -24 0 -24 Q23 -24 22 0 Q15 -14 0 -14 Q-15 -14 -22 0Z','#eeeae2',K({layers:8,pencil:{a:.3}}));stroke(c,'M-14 -16 q8 -4 16 -2','#b9b3a8',1.4,.6);
+ [-8,8].forEach(ex=>{pencil(c,ell(ex,1,6.5,6.5),{w:1.5,a:.85,col:'#6b5a4a'});dot(c,ex,1,2,'#3b2a22')});pencil(c,'M-1.5 1 h3',{closed:false,w:1.4,a:.8});
+ dot(c,-13,10,4.5,'#ef8f86',.4);dot(c,13,10,4.5,'#ef8f86',.4);
+ if(mouth==='o')dot(c,0,12,3.6,'#7a3b2f',.9);else pencil(c,'M-5 11 Q0 15 5 11',{closed:false,w:1.6,a:.8})};
+P.granny=(c,x,y,s)=>at(c,x,y,s,1,()=>{stroke(c,'M-8 -36 L-9 -4','#8a7a96',7);stroke(c,'M8 -36 L9 -4','#8a7a96',7);stroke(c,'M-12 -2 h-8','#3e2b22',7,.9);stroke(c,'M12 -2 h8','#3e2b22',7,.9);
+ paint(c,'M-36 -34 Q0 -26 36 -34 L22 -108 L-22 -108Z','#8f7fc0',K({pencil:{a:.45}}));paint(c,'M10 -106 L22 -108 L36 -34 Q26 -31 18 -31Z','#4f417c',SH());
+ paint(c,'M-14 -90 L-18 -40 Q0 -36 18 -40 L14 -90Z','#fbf5ea',K({knock:.9,pencil:{a:.3}}));
+ paint(c,'M-28 -110 Q0 -92 28 -110 L32 -82 Q0 -66 -32 -82Z','#e7b5c2',K({pencil:{a:.45}}));for(let i=0;i<5;i++)pencil(c,`M${-26+i*13} -80 l-2 8`,{closed:false,w:1,a:.4});
+ at(c,0,-130,1,1,()=>P.gHead(c))});
+P.mother=(c,x,y,s)=>at(c,x,y,s,1,()=>{stroke(c,'M-8 -36 L-9 -4','#6b4a3a',7);stroke(c,'M8 -36 L9 -4','#6b4a3a',7);stroke(c,'M-12 -2 h-8','#3e2b22',7,.9);stroke(c,'M12 -2 h8','#3e2b22',7,.9);
+ paint(c,'M-38 -34 Q0 -24 38 -34 L20 -120 L-20 -120Z','#6ea88c',K({pencil:{a:.45}}));paint(c,'M8 -118 L20 -120 L38 -34 Q28 -30 18 -30Z','#3e6e57',SH());
+ paint(c,'M-16 -96 L-22 -40 Q0 -35 22 -40 L16 -96Z','#fbf5ea',K({knock:.9,pencil:{a:.3}}));
+ stroke(c,'M-20 -116 Q-36 -96 -30 -76','#f3d4bb',7,.95);stroke(c,'M20 -116 Q36 -96 30 -76','#f3d4bb',7,.95);
+ paint(c,ell(0,-170,12,12),'#7a4b33',K({layers:8}));paint(c,ell(0,-142,21,21),'#f3d4bb',K({pencil:{a:.28,w:1.1}}));
+ paint(c,'M-22 -140 Q-22 -166 0 -166 Q22 -166 22 -140 Q14 -156 0 -154 Q-14 -156 -22 -140Z','#7a4b33',K({layers:8,pencil:{a:.3}}));
+ dot(c,-7,-140,2.4,'#3b2a22');dot(c,7,-140,2.4,'#3b2a22');dot(c,-12,-132,4.5,'#ef8f86',.4);dot(c,12,-132,4.5,'#ef8f86',.4);pencil(c,'M-5 -130 Q0 -126 5 -130',{closed:false,w:1.6,a:.8})});
+P.cutter=(c,x,y,s)=>at(c,x,y,s,1,()=>{stroke(c,'M-13 -62 L-15 -4','#5b4636',13);stroke(c,'M13 -62 L15 -4','#5b4636',13);stroke(c,'M-16 -2 h-12','#3d2e24',10,.95);stroke(c,'M16 -2 h12','#3d2e24',10,.95);
+ stroke(c,'M34 -112 L70 -205','#8a5a3b',8,.95);paint(c,'M58 -200 Q84 -228 96 -192 L70 -184Z','#9aa6b0',K({pencil:{a:.6}}));
+ paint(c,'M-38 -60 L-32 -142 Q0 -154 32 -142 L38 -60Z','#b8473d',K({pencil:{a:.5}}));
+ ['M-32 -120 h64','M-34 -94 h68','M-12 -146 v86','M12 -146 v86'].forEach(d=>stroke(c,d,'#7d2a25',4,.4));paint(c,'M14 -146 L32 -142 L38 -60 L20 -60Z','#6e1f1a',SH());
+ paint(c,'M-38 -68 h76 v9 h-76Z','#4a3328',K({layers:6}));stroke(c,'M28 -136 Q44 -122 38 -108','#f1cfb0',9,.95);
+ paint(c,ell(0,-168,22,22),'#f1cfb0',K({pencil:{a:.28,w:1.1}}));
+ paint(c,'M-21 -166 Q-18 -136 0 -134 Q18 -136 21 -166 Q10 -154 0 -156 Q-10 -154 -21 -166Z','#8a5a3b',K({layers:9,pencil:{a:.35}}));
+ paint(c,'M-26 -178 Q-24 -204 0 -206 Q24 -204 26 -178Z','#4f6b45',K({pencil:{a:.45}}));stroke(c,'M-33 -178 h66','#3f5637',5,.9);
+ dot(c,-7,-170,2.4,'#3b2a22');dot(c,7,-170,2.4,'#3b2a22');dot(c,-13,-162,4.5,'#ef8f86',.4);dot(c,13,-162,4.5,'#ef8f86',.4)});
+P.heart=(c,x,y,s)=>at(c,x,y,s,1,()=>paint(c,'M0 0 c-10 -16 -32 -6 -20 10 l20 18 l20 -18 c12 -16 -10 -26 -20 -10Z','#e4685c',{layers:8,alpha:.1,amt:.1}));
+
+/* ---------- le dieci tavole ---------- */
+const DAY=['#9cc3e0','#f3e2b8','#bcd9c4'];
+const blots=(n,cols,y=420)=>Array.from({length:n},()=>[r()*1600,r()*y,200+r()*260,70+r()*90,cols[Math.floor(r()*cols.length)]]);
+const SC=[
+ /* 1 copertina */
+ {bg(c,o){P.sky(c,o,'#a9cde6','#f4ecd6',blots(4,DAY));P.sun(c,1330,170,70,'#f6c96b');P.cloud(c,1020,150,1);P.cloud(c,1470,280,.7);P.cloud(c,760,90,.6);P.hill(c,560,60,'#bcd5a2');P.pines(c,1120,1650,600,.42,'#86ab90',60,6);P.hill(c,650,70,'#95c27e',-120)},
+  mid(c){P.ground(c,760,'#86b86f','#6f9f5c');P.path(c,'M380 1000 C 560 860 1000 820 930 740 S 1060 650 1160 606 L1200 612 C 1110 660 990 700 1010 760 S 700 900 520 1040Z');
+   P.house(c,1185,610,.45,{});P.tree(c,1460,880,1.25);P.tree(c,120,900,.95,['#5b8f4f','#7cb36c','#a8d08a']);P.flowers(c,34,0,1600,800,900);P.tufts(c,30,0,1600,790,900);P.shadow(c,570,852,70,11);P.girl(c,570,850,1.15)},
+  fp(c){P.bigFern(c,1640,990,1.2,-.7);P.grass(c,-40,260,880)}},
+ /* 2 villaggio */
+ {bg(c,o){P.sky(c,o,'#b4d4ea','#f6efdc',blots(4,DAY));P.cloud(c,900,130,.9);P.cloud(c,1380,210,.7);P.hill(c,600,50,'#bcd5a4');P.house(c,1440,610,.28,{wall:'#efe0c6',roof:'#c96a55'});P.house(c,1290,625,.24,{wall:'#f3e6cf',roof:'#b0605a'});P.pines(c,1500,1700,620,.4,'#86ab8c',70,6);P.hill(c,690,40,'#9cc585',140)},
+  mid(c){P.ground(c,770,'#8dbb73','#7aaa64');P.fence(c,1300,9,830);P.house(c,1060,800,1.25,{});P.tree(c,1480,830,1.3);P.flowers(c,30,0,1600,800,900);P.tufts(c,24,0,1600,790,900);P.shadow(c,760,832,70,11);P.girl(c,760,830,1.2)},
+  fp(c){P.grass(c,-40,240,880);P.grass(c,1380,1660,890)}},
+ /* 3 la mamma */
+ {bg(c,o){P.sky(c,o,'#c0dce8','#f6efdc',blots(4,DAY));P.cloud(c,820,120,.8);P.cloud(c,1250,90,.6);P.hill(c,610,50,'#bfd6a6',60);P.pines(c,700,1100,640,.4,'#8eb293',70,6);P.hill(c,700,40,'#a0c788',-60)},
+  mid(c){P.ground(c,780,'#8dbb73','#7aaa64');P.house(c,1260,810,1.6,{open:true});P.flowers(c,18,1000,1600,820,900);P.flowers(c,14,0,700,800,900);P.tufts(c,24,0,1600,800,900);P.shadow(c,1010,832,70,11);P.shadow(c,790,840,62,10);P.mother(c,1010,830,1.25);P.girl(c,790,838,1.12);P.heart(c,900,600,1)},
+  fp(c){P.branch(c)}},
+ /* 4 nel bosco */
+ {bg(c,o){P.sky(c,o,'#c9e0c0','#eff0d7',[[980,300,420,240,'#f6e7ae']]);P.pines(c,-60,1700,660,.75,'#a9c7a0',70,6);P.pines(c,-40,1700,730,.95,'#84ae86',120,8);c.save();c.globalCompositeOperation='screen';['M400 -20 L560 -20 L860 900 L640 900Z','M900 -20 L1000 -20 L1180 900 L1050 900Z'].forEach(d=>paint(c,d,'#fff4cf',{layers:8,alpha:.05,amt:.15,edge:0}));c.restore()},
+  mid(c){P.ground(c,780,'#9cc47f','#86b56d');P.path(c,'M200 1000 Q700 800 860 772 T1800 730 L1800 770 Q1200 800 900 830 T300 1080Z');P.tree(c,230,880,1.35);P.tree(c,1080,790,1,['#5b8f4f','#7cb36c','#a8d08a']);P.tree(c,1390,870,1.5,['#3f6e3c','#5e9a58','#8cc070']);
+   P.mush(c,560,870,1);P.mush(c,600,880,.7);P.mush(c,1500,890,1.1);P.flowers(c,14,0,1600,820,900);P.tufts(c,30,0,1600,800,900);[[700,870,.8,-.2],[1250,880,.9,.2]].forEach(([x,y,s,a])=>P.fern(c,x,y,s,a));P.shadow(c,820,822,62,10);P.girl(c,820,820,1.1)},
+  fp(c){P.bigFern(c,-40,960,1.3,.15);P.bigFern(c,40,980,1.1,.5);P.branch(c)}},
+ /* 5 la quercia (tavola di prova) */
+ {bg(c,o){P.sky(c,o,'#aecab9','#e9eed6',[[980,300,420,240,'#f6e7ae'],[300,200,330,120,'#a8c6c2'],[1400,160,330,120,'#b9d2bb']]);P.pines(c,-80,1720,672,.75,'#a9c4b0',55,7);P.pines(c,-60,1720,738,1,'#76a084',95,9);
+   paint(c,'M-200 724 C 300 712 900 734 1800 718 L1800 880 L-200 880Z','#8db27f',{layers:12,alpha:.07,amt:.25,mode:'multiply'});
+   c.save();c.globalCompositeOperation='screen';['M520 -20 L700 -20 L980 900 L700 900Z','M860 -20 L930 -20 L1170 900 L1060 900Z','M300 -20 L360 -20 L520 900 L440 900Z'].forEach(d=>paint(c,d,'#fff4cf',{layers:8,alpha:.04,amt:.15,edge:0}));c.restore()},
+  mid(c){P.hill(c,772,24,'#9cc47f',0,{layers:18});paint(c,'M-200 880 C 400 850 1000 900 1800 860 L1800 1250 L-200 1250Z','#6f9f5c',{layers:12,alpha:.06,amt:.3,mode:'multiply'});
+   P.path(c,'M-150 1010 Q420 850 760 816 T1800 790 L1800 826 Q1100 846 820 866 T-150 1120Z');
+   for(let i=0;i<10;i++)paint(c,ell(300+r()*1100,830+r()*50,30+r()*50,6+r()*5),'#fff6d0',{layers:5,alpha:.12,amt:.4,edge:0});
+   P.shadow(c,1250,822,190,22);P.shadow(c,642,848,76,11);P.shadow(c,1060,808,120,12);
+   P.wolf(c,1180,800,1.05,-1);
+   paint(c,'M1180 812 Q1150 816 1112 834 Q1170 834 1204 800Z','#6f4a31',{layers:8,alpha:.1,amt:.1});paint(c,'M1316 810 Q1352 812 1396 832 Q1340 834 1296 800Z','#6f4a31',{layers:8,alpha:.1,amt:.1});
+   paint(c,'M1180 812 Q1206 600 1188 420 L1302 420 Q1286 600 1316 812Z','#86593b',K({layers:16,amt:.08,pencil:{a:.55,w:1.8}}));
+   paint(c,'M1258 420 L1302 420 Q1286 600 1316 810 L1276 810 Q1262 600 1258 420Z','#553722',SH({layers:10,amt:.12}));paint(c,'M1192 450 Q1206 600 1188 790 L1204 790 Q1220 600 1206 450Z','#b88d62',{layers:8,alpha:.08,amt:.15,edge:0});
+   for(let i=0;i<9;i++){const x=1200+r()*90;pencil(c,`M${x} ${790-r()*60} q${g()*8} -60 ${g()*6} -${120+r()*120}`,{closed:false,w:1.2,a:.4,col:'#3e2817'})}
+   stroke(c,'M1236 470 Q1196 420 1140 380','#6f4a31',16);stroke(c,'M1252 450 Q1300 400 1370 368','#6f4a31',14);
+   [[1245,370,215,115,'#47763f'],[1100,412,110,66,'#47763f'],[1398,404,118,76,'#3f6b39'],[1200,316,150,88,'#5f9654'],[1335,334,120,78,'#5f9654'],[1112,372,88,52,'#5f9654'],[1168,268,100,54,'#8cbf6c'],[1290,262,84,46,'#8cbf6c'],[1140,250,48,24,'#c2dd8e']].forEach(([x,y,rx,ry,col])=>paint(c,ell(x,y,rx,ry),col,{layers:13,alpha:.075,amt:.35}));
+   for(let i=0;i<80;i++){const t=r()*6.28;c.save();c.translate(1245+Math.cos(t)*(200+g()*20),350+Math.sin(t)*(115+g()*14));c.rotate(t);c.globalAlpha=.22+r()*.3;c.fillStyle=['#47763f','#5f9654','#8cbf6c'][i%3];c.beginPath();c.ellipse(0,0,9,4.5,0,0,6.28);c.fill();c.restore()}
+   splat(c,1240,470,90,'#3f6b39',16);
+   P.girl(c,642,842,1.42);
+   P.mush(c,1365,846,1.1);P.mush(c,1405,856,.7);P.mush(c,1080,862,.85);P.mush(c,470,870,.75);
+   [[120,880,1,-.3],[220,900,.8,.1],[960,860,.6,-.2],[1460,880,.9,.2],[1530,860,.7,-.1]].forEach(([x,y,s,a])=>P.fern(c,x,y,s,a));
+   P.flowers(c,26,0,1600,850,900);P.tufts(c,40,0,1600,800,900);splat(c,700,700,50,'#cc3a30',8);splat(c,300,860,120,'#6f9f5c',22)},
+  fp(c){P.branch(c);P.bigFern(c,-40,960,1.3,.15);P.bigFern(c,40,980,1.1,.5);P.bigFern(c,1640,990,1.2,-.7)}},
+ /* 6 il prato */
+ {bg(c,o){P.sky(c,o,'#b3d6ea','#f6efd5',blots(4,DAY));P.cloud(c,900,140,.9);P.cloud(c,1400,110,.7);P.hill(c,590,55,'#c2d8a6');P.pines(c,1250,1700,610,.4,'#87ab8c',60,6);P.house(c,1520,600,.22,{wall:'#f1d8b0',roof:'#6f8fb8',door:'#7a5a8a'});P.hill(c,670,45,'#a6cd86',100)},
+  mid(c){P.ground(c,750,'#a2cc80','#8fbd6d');paint(c,'M800 770 Q1000 690 1400 646 L1404 664 Q1010 712 836 782Z','#e4cf9e',{layers:10,alpha:.08,amt:.2});
+   at(c,960,770,1,1,()=>{stroke(c,'M0 0 V-110','#8a5a3b',10,.95);paint(c,'M-70 -116 h120 l22 22 l-22 22 h-120Z','#d9b88a',K({pencil:{a:.55}}));P.text(c,'scorciatoia',-8,-86,28,'#5a3b2a')});
+   P.shadow(c,1150,692,60,6);P.wolf(c,1150,688,.55,1,{run:true});P.flowers(c,90,0,1600,760,900);P.tufts(c,20,0,1600,770,900);P.shadow(c,650,842,70,11);P.girl(c,650,840,1.15,1,{flowers:true})},
+  fp(c){P.grass(c,-40,280,890);P.flowers(c,10,0,300,960,1000);P.grass(c,1400,1660,890)}},
+ /* 7 toc toc */
+ {bg(c,o){P.sky(c,o,'#bfd6bd','#efe8d2',[[900,250,400,200,'#f6e7ae']]);P.pines(c,-60,1700,650,.8,'#9dbb98',75,6);P.pines(c,-30,1700,720,.95,'#7aa580',125,8)},
+  mid(c){P.ground(c,780,'#93be78','#7eaa64');P.house(c,1060,800,1.4,{wall:'#f1d8b0',roof:'#6f8fb8',door:'#7a5a8a',peek:true});P.tree(c,220,880,1.3);P.tree(c,1480,860,1.2,['#3f6e3c','#5e9a58','#8cc070']);P.fence(c,1290,6,840);
+   P.flowers(c,20,0,1600,820,900);P.tufts(c,24,0,1600,800,900);P.shadow(c,800,814,110,12);P.wolf(c,822,812,1,1);P.text(c,'Toc toc!',900,560,56,'#7a4b33',-.14)},
+  fp(c){P.bigFern(c,-40,960,1.3,.15);P.grass(c,1380,1660,890)}},
+ /* 8 che orecchie grandi */
+ {bg(c,o){P.sky(c,o,'#f0d6b8','#ead0ae',[[300,300,400,200,'#e8b98a'],[1200,200,400,180,'#e8b98a']]);
+   for(let y=60;y<700;y+=70)for(let x=(y/70%2)*45;x<1700;x+=90)dot(c,x,y,3,'#d39a72',.35);
+   paint(c,'M660 140 h240 v220 h-240Z','#bcdcef',K());c.save();c.beginPath();c.rect(660,140,240,220);c.clip();P.hill(c,300,20,'#9cc585');P.pine(c,720,320,.4,'#5e8f60');P.pine(c,850,330,.35,'#5e8f60');c.restore();
+   ['M660 140 h240 v220 h-240Z'].forEach(d=>pencil(c,d,{w:3,a:.8}));stroke(c,'M780 140 v220','#8a5a3b',9,.9);stroke(c,'M660 250 h240','#8a5a3b',9,.9);stroke(c,'M650 140 h260','#8a5a3b',12,.9);
+   paint(c,'M640 120 Q680 260 630 380 L700 380 Q690 240 720 120Z','#e7a0a8',K({pencil:{a:.4}}));paint(c,'M920 120 Q880 260 930 380 L860 380 Q870 240 840 120Z','#e7a0a8',K({pencil:{a:.4}}));
+   paint(c,'M380 200 h120 v96 h-120Z','#f4e2bd',K());c.save();c.beginPath();c.rect(380,200,120,96);c.clip();P.hill(c,270,14,'#8cbf7a');c.restore();pencil(c,'M380 200 h120 v96 h-120Z',{w:7,a:.7,col:'#8a5a3b'});
+   paint(c,'M-50 700 H1650 V1250 H-50Z','#c99a6c',{layers:12,alpha:.08,amt:.1,mode:'multiply'});stroke(c,'M-50 700 H1650','#8a5a3b',8,.7);for(let y=760;y<1000;y+=60)pencil(c,`M-50 ${y} H1650`,{closed:false,w:2,a:.3,col:'#7a5230'})},
+  mid(c){paint(c,ell(900,835,420,55),'#c75b4f',{layers:12,alpha:.07,amt:.2});paint(c,ell(900,835,330,38),'#e8a05a',{layers:8,alpha:.06,amt:.2,edge:0});
+   paint(c,'M1418 360 h176 v450 h-176Z','#a0704a',K({pencil:{a:.5}}));paint(c,'M1430 380 h74 v410 h-74Z','#b98656',K({layers:8}));paint(c,'M1508 380 h80 v410 h-80Z','#3e2a20',K({layers:8}));at(c,1530,520,.55,1,()=>P.gHead(c,'o'));
+   paint(c,'M1508 380 L1570 400 V770 L1508 790Z','#b98656',K({pencil:{a:.5}}));paint(c,'M1410 350 h192 v18 h-192Z','#8a5a3b',K({layers:6}));
+   paint(c,'M1300 450 h42 v370 h-42Z','#8a5a3b',K({pencil:{a:.5}}));paint(c,'M842 600 h34 v220 h-34Z','#8a5a3b',K({pencil:{a:.5}}));paint(c,'M860 660 h470 v80 h-470Z','#f4ecdc',K());
+   paint(c,ell(1240,580,80,40),'#fbf7ee',K({pencil:{a:.4}}));at(c,1210,540,1.25,-1,()=>P.wHead(c,{cap:true,big:true,teeth:true}));
+   paint(c,'M870 610 Q1080 560 1170 590 Q1250 610 1300 640 L1306 760 L862 760Z','#eab35a',K({pencil:{a:.5}}));
+   [[900,640,'#e88f6a'],[1010,620,'#9cc47f'],[1120,630,'#7ea6c8'],[960,700,'#9cc47f'],[1070,700,'#e88f6a'],[1190,690,'#e7b5c2']].forEach(([x,y,col])=>paint(c,`M${x} ${y} h70 v50 h-70Z`,col,{layers:6,alpha:.07,amt:.08,edge:0}));
+   ['M960 590 V760','M1060 575 V760','M1160 590 V760','M870 680 H1300'].forEach(d=>pencil(c,d,{closed:false,w:1.6,a:.4,col:'#b0603a'}));
+   paint(c,ell(1080,610,26,16),'#8593a3',K({layers:8,pencil:{a:.4}}));paint(c,ell(1130,612,26,16),'#8593a3',K({layers:8,pencil:{a:.4}}));
+   P.shadow(c,770,832,70,11,'#7a4a30');P.girl(c,770,830,1.2)},
+  fp(c){}},
+ /* 9 il taglialegna */
+ {bg(c,o){P.sky(c,o,'#b6d3e6','#f1ead4',blots(4,DAY));P.cloud(c,1250,120,.8);P.cloud(c,800,160,.6);P.hill(c,600,50,'#bfd6a6',-80);P.pines(c,1150,1700,640,.7,'#86ab8c',65,6);P.hill(c,690,40,'#a0c788',60)},
+  mid(c){P.ground(c,780,'#93be78','#7eaa64');P.house(c,330,800,1.3,{wall:'#f1d8b0',roof:'#6f8fb8',door:'#7a5a8a',open:true});P.pines(c,1380,1700,840,1.2,'#5d8a68',110,9);
+   ['M980 650 h90','M960 690 h120','M990 730 h80'].forEach(d=>stroke(c,d,'#c9b48f',5,.6));P.shadow(c,1250,764,90,9);P.wolf(c,1250,760,.75,1,{run:true});
+   P.flowers(c,18,0,1600,820,900);P.tufts(c,24,0,1600,800,900);P.shadow(c,560,842,60,10);P.shadow(c,740,838,80,12);P.girl(c,560,840,1.05);P.cutter(c,740,835,1.25)},
+  fp(c){P.grass(c,-40,240,890);P.bigFern(c,1640,990,1.2,-.7)}},
+ /* 10 finale */
+ {bg(c,o){P.sky(c,o,'#eea67f','#f8e6c4',[[1210,460,500,260,'#fbe3b8'],[400,200,400,150,'#efb8a8']]);P.sun(c,1210,500,90,'#ffcf73');P.cloud(c,900,150,.9,'#f8d0bf');P.cloud(c,1400,230,.7,'#f6c4b0');P.cloud(c,1100,80,.5,'#fbe0cf');P.hill(c,600,50,'#c4b27c',40);P.pines(c,-40,500,640,.45,'#7f9a6c',60,6);P.hill(c,690,45,'#a2ad6a',-80)},
+  mid(c){P.ground(c,770,'#8fae6c','#7a9b5c');P.house(c,1400,770,.9,{wall:'#f1d8b0',roof:'#6f8fb8',door:'#7a5a8a',lit:true});
+   paint(c,'M520 805 L1140 805 L1210 885 L450 885Z','#d9574b',K({pencil:{a:.4}}));['M600 805 L560 885','M700 805 L680 885','M800 805 L800 885','M900 805 L920 885','M1000 805 L1040 885','M1100 805 L1160 885','M480 845 H1175'].forEach(d=>stroke(c,d,'#ffffff',9,.45));
+   paint(c,'M780 838 h58 l-8 30 h-42Z','#c08a52',K({pencil:{a:.5}}));pencil(c,'M784 838 Q809 806 834 838',{closed:false,w:3,a:.6,col:'#7a5230'});paint(c,ell(890,858,22,12),'#e3b36a',K({pencil:{a:.4}}));paint(c,'M930 845 h22 v24 h-22Z','#f2c84b',K({pencil:{a:.4}}));paint(c,'M928 840 h26 v7 h-26Z','#cc3a30',K({layers:5}));
+   P.shadow(c,660,832,70,10,'#5a4a2a');P.shadow(c,860,840,60,10,'#5a4a2a');P.shadow(c,1060,832,80,11,'#5a4a2a');
+   P.granny(c,660,830,1.15);P.girl(c,860,838,1.05,1,{basket:false});P.cutter(c,1060,830,1.08);P.flowers(c,16,0,1600,830,900)},
+  fp(c){P.grass(c,-40,260,890);P.grass(c,1400,1660,890)}}
+];
+
+/* animazioni leggere sopra i dipinti (SVG) */
+const T=(x,y,s=1)=>`transform="translate(${x} ${y}) scale(${s})"`;
+const smoke=(x,y)=>`<g fill="#f4f1ec">${rep(4,i=>`<circle class="smk" cx="${x}" cy="${y}" r="16" style="animation-delay:${i}s"/>`)}</g>`;
+const birds=(x,y)=>`<g class="birds"><g stroke="#5a4a44" stroke-width="3" fill="none" stroke-linecap="round">${[[0,0],[46,-22],[86,10]].map(([a,b],i)=>`<path class="wing" style="animation-delay:${i*.12}s" d="M${x+a} ${y+b} q10 -10 20 0 q10 -10 20 0"/>`).join('')}</g></g>`;
+const bfly=(x,y,c='#f2a34b')=>`<g class="float"><g ${T(x,y)}><g class="bfly"><ellipse cx="-8" cy="-4" rx="9" ry="12" fill="${c}" opacity=".85"/><ellipse cx="8" cy="-4" rx="9" ry="12" fill="${c}" opacity=".85"/><ellipse cx="-6" cy="8" rx="6" ry="7" fill="${c}" opacity=".65"/><ellipse cx="6" cy="8" rx="6" ry="7" fill="${c}" opacity=".65"/></g><rect x="-1.5" y="-10" width="3" height="22" rx="1.5" fill="#5a4a44"/></g></g>`;
+const puffs=(x,y)=>`<g fill="#e3d2ae">${rep(4,i=>`<circle class="puff" cx="${x-i*34}" cy="${y-i*4}" r="${20-i*3}" style="animation-delay:${i*.25}s"/>`)}</g>`;
+const glow=()=>`<g fill="#fff3a0">${rep(12,i=>`<circle class="glow" cx="${(100+((i*137)%1400))}" cy="${450+((i*71)%250)}" r="${3+(i%3)}" style="animation-delay:${(i*.37)%2.4}s"/>`)}</g>`;
+const ANIM=[smoke(1215,494)+birds(880,250)+bfly(1300,620),smoke(1144,476)+bfly(600,610,'#b48ad1')+bfly(960,540)+birds(700,230),smoke(1367,394),bfly(700,600)+bfly(980,520,'#e88fb0')+birds(620,240),'',puffs(1050,668)+bfly(420,560,'#b48ad1')+bfly(760,600),smoke(1154,433),'',puffs(1130,740)+birds(1150,240)+smoke(417,462),glow()+smoke(1460,536)];
+
+/* ---------- pittura delle tavole, solo quelle vicine ---------- */
+const scenes=$$('.scene'),N=scenes.length,stage=$('.stage'),track=$('.track');
+let W=1,cur=0,target=0,last=-1,portrait=null;
+scenes.forEach((s,i)=>{s._bg=s.querySelector('.bg');s._mid=s.querySelector('.mid');s._fp=s.querySelector('.fp');s._fx=s.querySelector('.fx');s._card=s.querySelector('.card');s._fx.innerHTML=ANIM[i]});
+const painted=new Set();let ptimer=0,fontsOk=false;
+const paintScene=i=>{const s=scenes[i],d=SC[i];WC.seed(1000+i*77);
+ const dpr=Math.min(devicePixelRatio||1,1.5),cw=s.clientWidth,ch=s.clientHeight,fx=+s.dataset.fx;let sc,tx,ty;
+ if(portrait){sc=Math.max(cw/900,ch*.6/900);tx=cw/2-fx*sc;ty=ch-56-900*sc}else{sc=Math.max(cw/1600,ch/900);tx=(cw-1600*sc)/2;ty=ch-60-900*sc}
+ [['bg',s._bg,1],['mid',s._mid,dpr],['fp',s._fp,1]].forEach(([k,cv,q])=>{cv.width=Math.round(cw*q);cv.height=Math.round(ch*q);const c=cv.getContext('2d');
+  const o={w:cv.width,h:cv.height,screen:c=>c.setTransform(1,0,0,1,0,0),vb:c=>c.setTransform(sc*q,0,0,sc*q,tx*q,ty*q)};
+  c.setTransform(1,0,0,1,0,0);c.clearRect(0,0,o.w,o.h);o.vb(c);d[k](c,o);WC.grain(c,o.w,o.h,k==='bg'?.4:.55)})};
+const release=i=>{const s=scenes[i];[s._bg,s._mid,s._fp].forEach(cv=>{cv.width=cv.height=0})};
+const pump=()=>{if(!fontsOk)return;const c=Math.round(target);
+ [...painted].forEach(i=>{if(Math.abs(i-c)>2){release(i);painted.delete(i)}});
+ const next=[c,c+1,c-1,c+2,c-2].find(i=>i>=0&&i<N&&!painted.has(i));
+ if(next!==undefined){paintScene(next);painted.add(next);scenes[next].classList.add('done');ptimer=setTimeout(pump,20)}};
+const schedule=(t=60)=>{clearTimeout(ptimer);ptimer=setTimeout(pump,t)};
+
+/* ---------- scorrimento ---------- */
+const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
+const hint=$('#hint'),hood=$('#hood'),trail=$('#trail'),count=$('#count'),prev=$('#prev'),next=$('#next');
+$('.snaps').innerHTML=rep(N,()=>'<i></i>');
+const read=()=>{const max=document.documentElement.scrollHeight-innerHeight;target=max>0?Math.min(1,Math.max(0,scrollY/max))*(N-1):0};
+const size=()=>{W=stage.clientWidth;const p=W/stage.clientHeight<1.1;if(p!==portrait){portrait=p;document.body.classList.toggle('tall',p);scenes.forEach(s=>{const fx=+s.dataset.fx;s._fx.setAttribute('viewBox',p?`${fx-450} 0 900 900`:'0 0 1600 900')})}
+ read();last=-1;painted.forEach(release);painted.clear();scenes.forEach(s=>s.classList.remove('done'));schedule(200)};
+const draw=()=>{track.style.transform=`translate3d(${-cur*W}px,0,0)`;
+ scenes.forEach((s,i)=>{const d=cur-i,a=Math.abs(d),on=a<1.05;s.classList.toggle('on',on);if(!on)return;
+  s._bg.style.transform=`translate3d(${d*W*.35}px,0,0)`;s._fp.style.transform=`translate3d(${-d*W*.3}px,0,0)`;
+  const o=Math.max(0,1-a*2.2);s._card.style.opacity=o;s._card.style.transform=`translate3d(${-d*90}px,${(1-o)*16}px,0)`});
+ hood.style.left=(14+cur/(N-1)*(trail.clientWidth-44))+'px';const k=Math.round(cur);count.textContent=`${k+1} / ${N}`;trail.setAttribute('aria-valuenow',k+1);
+ hint.style.opacity=Math.max(0,1-cur*4);prev.disabled=Math.round(target)<=0;next.disabled=Math.round(target)>=N-1};
+const frame=()=>{const t=reduce?target:cur+(target-cur)*.14;cur=Math.abs(target-t)<.0008?target:t;if(cur!==last){last=cur;draw()}requestAnimationFrame(frame)};
+const go=i=>{i=Math.max(0,Math.min(N-1,i));const max=document.documentElement.scrollHeight-innerHeight;scrollTo({top:i/(N-1)*max,behavior:reduce?'auto':'smooth'})};
+addEventListener('scroll',()=>{read();schedule(120)},{passive:true});
+let rt=0;addEventListener('resize',()=>{clearTimeout(rt);rt=setTimeout(size,150)});
+addEventListener('wheel',e=>{if(Math.abs(e.deltaX)>Math.abs(e.deltaY)){e.preventDefault();scrollBy(0,e.deltaX)}},{passive:false});
+addEventListener('keydown',e=>{const k=e.key;if(['ArrowRight','ArrowDown','PageDown',' '].includes(k)){e.preventDefault();go(Math.round(target)+1)}else if(['ArrowLeft','ArrowUp','PageUp'].includes(k)){e.preventDefault();go(Math.round(target)-1)}else if(k==='Home'){e.preventDefault();go(0)}else if(k==='End'){e.preventDefault();go(N-1)}});
+prev.addEventListener('click',()=>go(Math.round(target)-1));next.addEventListener('click',()=>go(Math.round(target)+1));
+trail.addEventListener('click',e=>{const rc=trail.getBoundingClientRect();go(Math.round((e.clientX-rc.left-14)/(rc.width-44)*(N-1)))});
+size();cur=target;frame();
+const startPaint=()=>{if(fontsOk)return;fontsOk=true;schedule(0)};
+(document.fonts&&document.fonts.load?document.fonts.load('30px "Caveat Brush"'):Promise.resolve()).then(startPaint,startPaint);setTimeout(startPaint,1500);
+}
+</script>
+</body>
+</html>
